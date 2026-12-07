@@ -13,6 +13,20 @@ DL=${DL:-$WORK/dl}
 log() { echo "[i] $*" >&2; }
 die() { echo "[e] $*" >&2; exit 1; }
 
+# fetch URL OUT: download a big file; a cut or stalled transfer (HTTP/2
+# reset, no data for 60 s) is resumed, up to 5 tries
+fetch() {
+	local url="$1" out="$2" i
+	rm -f "$out"
+	for i in 1 2 3 4 5; do
+		curl -fL --retry 3 --retry-delay 5 --retry-all-errors \
+			--speed-limit 1024 --speed-time 60 -C - "$url" -o "$out" && return 0
+		log "download cut ($url), try $i of 5"
+		sleep $((i * 10))
+	done
+	die "download failed: $url"
+}
+
 # fetch_tool imagebuilder|sdk TARGET SUBTARGET DIR
 #   download (sha256 checked, cached in $DL) and unpack the official tool
 fetch_tool() {
@@ -21,7 +35,7 @@ fetch_tool() {
 	local line sum file
 
 	mkdir -p "$DL"
-	curl -fsSL --retry 3 "$base/sha256sums" -o "$DL/sha256sums-$target-$sub" ||
+	curl -fsSL --retry 5 --retry-all-errors "$base/sha256sums" -o "$DL/sha256sums-$target-$sub" ||
 		die "no release $OW_VER for $target/$sub ($base)"
 	line=$(grep -E "[ *]openwrt-$kind-[^ ]*\.tar\.(zst|xz)$" "$DL/sha256sums-$target-$sub" | head -n 1)
 	[ -n "$line" ] || die "no $kind in $base/sha256sums"
@@ -33,7 +47,7 @@ fetch_tool() {
 	fi
 	if ! echo "$sum  $DL/$file" | sha256sum -c --status 2>/dev/null; then
 		log "download $file"
-		curl -fL --retry 3 --retry-delay 5 "$base/$file" -o "$DL/$file.part"
+		fetch "$base/$file" "$DL/$file.part"
 		mv "$DL/$file.part" "$DL/$file"
 		echo "$sum  $DL/$file" | sha256sum -c --quiet || die "sha256 mismatch: $file"
 	fi
@@ -76,13 +90,13 @@ fetch_kernel_ib() {
 		return 0
 	fi
 	mkdir -p "$DL"
-	curl -fsSL --retry 3 "$base/sha256sums" -o "$DL/sha256sums-$tag" ||
+	curl -fsSL --retry 5 --retry-all-errors "$base/sha256sums" -o "$DL/sha256sums-$tag" ||
 		die "no kernel $tag in $KERNELS_REPO (the kernel job builds it)"
 	sum=$(awk '$2 ~ /imagebuilder\.tar\.zst$/ { print $1 }' "$DL/sha256sums-$tag")
 	[ -n "$sum" ] || die "no imagebuilder.tar.zst in $base/sha256sums"
 	if ! echo "$sum  $DL/$tag.tar.zst" | sha256sum -c --status 2>/dev/null; then
 		log "download $tag ImageBuilder"
-		curl -fL --retry 3 --retry-delay 5 "$base/imagebuilder.tar.zst" -o "$DL/$tag.tar.zst.part"
+		fetch "$base/imagebuilder.tar.zst" "$DL/$tag.tar.zst.part"
 		mv "$DL/$tag.tar.zst.part" "$DL/$tag.tar.zst"
 		echo "$sum  $DL/$tag.tar.zst" | sha256sum -c --quiet || die "sha256 mismatch: $tag"
 	fi
