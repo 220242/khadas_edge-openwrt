@@ -10,6 +10,14 @@
   the own patches against it (`openwrt/check-update.sh`) and switches, builds and releases it;
   an issue when a patch does not apply
 
+## Downloads that survive network hiccups
+
++ `openwrt/ib/common.sh`: the SDK / ImageBuilder downloads resume a cut or stalled transfer
+  (HTTP/2 reset, no data for 60 s), up to 5 tries; before, one cut ended the job
+  (snapshot run 2026-12-07)
++ CI: `apt-get -o Acquire::Retries=5`, a failed Ubuntu mirror fetch no longer ends the job
+  (snapshot run 2026-11-30)
+
 ## Boot test of the x86 images
 
 + `openwrt/ib/boot-test.sh`: the image boots in QEMU as a VM with one network port in a home
