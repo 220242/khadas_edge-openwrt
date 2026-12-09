@@ -65,17 +65,17 @@ with all images (the firmware selector reads the releases):
 
 | device | file | build |
 |---|---|---|
-| Khadas Edge-V | `openwrt-25.12.5-rockchip-armv8-khadas_edge-v-squashfs-sysupgrade.img.gz` | own kernel + ImageBuilder, ~5 min (kernel ~2 h, only when it changes) |
-| Khadas Edge-V + KVM | `openwrt-25.12.5-rockchip-armv8-khadas_edge-v-kvm-squashfs-sysupgrade.img.gz` | own kernel (`KVM=1`) + ImageBuilder |
-| PC / server x86_64 | `openwrt-25.12.5-x86-64-pc-efi.img.gz` (UEFI + BIOS), `…-pc-bios.img.gz` | ImageBuilder, ~15 min |
-| virtual machine x86_64 | `openwrt-25.12.5-x86-64-vm.qcow2` (Proxmox / QEMU), `.vmdk` (VMware), `.vdi` (VirtualBox), `.vhdx` (Hyper-V), `.img.gz` | ImageBuilder |
-| 32-bit PC, Pentium 4 and newer | `openwrt-25.12.5-i386-pc-bios.img.gz` | ImageBuilder |
-| Khadas Edge-V, official kernel | `openwrt-25.12.5-edge-v-official-sysupgrade.img.gz` | ImageBuilder + [boards/khadas-edge-v](boards/khadas-edge-v) |
-| NanoPi R5C | `openwrt-25.12.5-nanopi-r5c-sysupgrade.img.gz` | ImageBuilder |
-| NanoPi Zero2 | `openwrt-25.12.5-nanopi-zero2-sysupgrade.img.gz` | ImageBuilder + [boards/nanopi-zero2](boards/nanopi-zero2) |
-| Orange Pi Zero2 | `openwrt-25.12.5-orangepi-zero2-sysupgrade.img.gz` | ImageBuilder |
-| Raspberry Pi Zero / Zero W | `openwrt-25.12.5-rpi-zero-factory.img.gz`, `-sysupgrade` | ImageBuilder |
-| Raspberry Pi Zero 2 W | `openwrt-25.12.5-rpi-zero2-factory.img.gz`, `-sysupgrade` | ImageBuilder |
+| Khadas Edge-V | `openwrt-25.12.6-rockchip-armv8-khadas_edge-v-squashfs-sysupgrade.img.gz` | own kernel + ImageBuilder, ~5 min (kernel ~2 h, only when it changes) |
+| Khadas Edge-V + KVM | `openwrt-25.12.6-rockchip-armv8-khadas_edge-v-kvm-squashfs-sysupgrade.img.gz` | own kernel (`KVM=1`) + ImageBuilder |
+| PC / server x86_64 | `openwrt-25.12.6-x86-64-pc-efi.img.gz` (UEFI + BIOS), `…-pc-bios.img.gz` | ImageBuilder, ~15 min |
+| virtual machine x86_64 | `openwrt-25.12.6-x86-64-vm.qcow2` (Proxmox / QEMU), `.vmdk` (VMware), `.vdi` (VirtualBox), `.vhdx` (Hyper-V), `.img.gz` | ImageBuilder |
+| 32-bit PC, Pentium 4 and newer | `openwrt-25.12.6-i386-pc-bios.img.gz` | ImageBuilder |
+| Khadas Edge-V, official kernel | `openwrt-25.12.6-edge-v-official-sysupgrade.img.gz` | ImageBuilder + [boards/khadas-edge-v](boards/khadas-edge-v) |
+| NanoPi R5C | `openwrt-25.12.6-nanopi-r5c-sysupgrade.img.gz` | ImageBuilder |
+| NanoPi Zero2 | `openwrt-25.12.6-nanopi-zero2-sysupgrade.img.gz` | ImageBuilder + [boards/nanopi-zero2](boards/nanopi-zero2) |
+| Orange Pi Zero2 | `openwrt-25.12.6-orangepi-zero2-sysupgrade.img.gz` | ImageBuilder |
+| Raspberry Pi Zero / Zero W | `openwrt-25.12.6-rpi-zero-factory.img.gz`, `-sysupgrade` | ImageBuilder |
+| Raspberry Pi Zero 2 W | `openwrt-25.12.6-rpi-zero2-factory.img.gz`, `-sysupgrade` | ImageBuilder |
 
 **Edge-V: three variants.** `edge-v-kvm` = the full image + virtual machines on the board
 (KVM kernel, QEMU, `Services → Virtual Machines`: arm64 guests with UEFI, virtio, VNC).
@@ -93,8 +93,8 @@ the root is mounted), `apk add kmod-…` from downloads.openwrt.org.
 (HDMI + USB SSD, KVM) are built from source only when something they depend on changes
 ([openwrt/kernel-key.sh](openwrt/kernel-key.sh): kernel patches, kernel options of the
 diffconfigs, the target specific own packages, [openwrt/kernel-rev](openwrt/kernel-rev)). The
-job `kernel` publishes release `kernel-25.12.5-<variant>-<key>` there (ImageBuilder of that
-kernel) and branch `apk-25.12.5-<variant>-<key>` (apk repository: every kmod, target packages,
+job `kernel` publishes release `kernel-25.12.6-<variant>-<key>` there (ImageBuilder of that
+kernel) and branch `apk-25.12.6-<variant>-<key>` (apk repository: every kmod, target packages,
 the khadas feed, QEMU with edk2). Job `ib-edge-v` builds the images with that ImageBuilder and
 the packages of [openwrt/diffconfig](openwrt/diffconfig) in minutes. Writing needs the secret
 `KERNELS_TOKEN` (fine-grained token, `khadas-kernels`, Contents: read and write).
@@ -124,10 +124,10 @@ cd khadas_edge-openwrt
 ./openwrt/build.sh           # images -> out/
 ./openwrt/build.sh prepare   # only prepare tree in build/openwrt (then: make menuconfig)
 
-OW_REL=v25.12.5 JOBS=8 ./openwrt/build.sh
+OW_REL=v25.12.6 JOBS=8 ./openwrt/build.sh
 ```
 
-**OpenWrt version**: one file, [openwrt/version](openwrt/version) (`25.12.5`); `build.sh`,
+**OpenWrt version**: one file, [openwrt/version](openwrt/version) (`25.12.6`); `build.sh`,
 `kernel-key.sh`, `ib/*.sh` and the CI read it. Next release:
 `./openwrt/set-version.sh 25.12.6` (also updates the file names in this README), commit, push:
 the CI builds the new Edge-V kernels and every image. `OW_REL` / `OW_VER` in the environment
@@ -138,7 +138,7 @@ still override it for a local build.
   `imagebuilder.sh x86-64-pc|x86-64-vm|i386-pc|edge-v-official|nanopi-r5c|nanopi-zero2|orangepi-zero2|rpi-zero|rpi-zero2`;
   boards OpenWrt does not have (Edge-V, NanoPi Zero2) are added from `boards/*/board.conf` (dtb, U-Boot)
 + [openwrt/ib/boot-test.sh](openwrt/ib/boot-test.sh) - boot test of an x86 image in QEMU
-  (`boot-test.sh out/x86-64-vm/openwrt-25.12.5-x86-64-vm.qcow2 [bios|uefi]`, needs `qemu-system-x86`,
+  (`boot-test.sh out/x86-64-vm/openwrt-25.12.6-x86-64-vm.qcow2 [bios|uefi]`, needs `qemu-system-x86`,
   `qemu-utils`, `ovmf`, `sshpass`): SSH and LuCI with the default password, DHCP uplink, first boot
   scripts, services, Docker; CI runs it for x86-64-vm, x86-64-pc and i386-pc before a release
 + [openwrt/diffconfig](openwrt/diffconfig) - package selection
@@ -204,14 +204,14 @@ is ignored while the eMMC still has its boot loader.
 ## Packages and kernel modules
 
 + normal packages (`apk add …`, `System → Software`) come from downloads.openwrt.org
-  (25.12.5, `aarch64_generic`): same release and ABI as this image
+  (25.12.6, `aarch64_generic`): same release and ABI as this image
 + **kernel modules can not** come from there: official kmods are built for the official
   kernel (`kernel=6.12.94~<hash>`); the Edge-V kernel has USB UAS built in (root on a USB SSD)
   and the HDMI driver, so its hash differs and apk refuses them. The x86 images use the official
   kernel: there `apk add kmod-…` works from downloads.openwrt.org
 + so the kernel build makes **every kmod** (`CONFIG_ALL_KMODS`) for this kernel and publishes
   them in [khadas-kernels](https://github.com/220242/khadas-kernels), branch
-  `apk-25.12.5-<variant>-<key>` (`targets/` kmods, `khadas/` own packages); the image uses it
+  `apk-25.12.6-<variant>-<key>` (`targets/` kmods, `khadas/` own packages); the image uses it
   (`/etc/khadas-apk-repo`, `/etc/apk/repositories.d/distfeeds.list`):
   `apk update && apk add kmod-usb-net-rtl8152`
 + local builds (`./openwrt/build.sh`) have that feed disabled; their kmods are in

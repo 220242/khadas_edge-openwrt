@@ -1,5 +1,12 @@
 # OpenWrt Khadas Change log
 
+## OpenWrt 25.12.6
+
++ OpenWrt 25.12.5 -> 25.12.6 (Linux 6.12.94 -> 6.12.112, new feed commits); the own patches
+  (Edge-V device, USB UAS, KVM, QEMU edk2, ZeroTier controller) apply unchanged
++ new kernel key: the CI builds the Edge-V kernels again and publishes
+  `kernel-25.12.6-<variant>-<key>` in khadas-kernels
+
 ## Boot test of the x86 images
 
 + `openwrt/ib/boot-test.sh`: the image boots in QEMU as a VM with one network port in a home
