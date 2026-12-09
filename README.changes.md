@@ -1,9 +1,17 @@
 # OpenWrt Khadas Change log
 
-## OpenWrt 25.12.6, downloads that survive network hiccups
+## OpenWrt 25.12.6
 
-+ OpenWrt 25.12.5 → 25.12.6 (`openwrt/set-version.sh 25.12.6`): the Khadas patches and the feed
-  patches apply as they are; the CI builds the Edge-V kernels for the new release once
++ OpenWrt 25.12.5 -> 25.12.6 (Linux 6.12.94 -> 6.12.112, new feed commits); the own patches
+  (Edge-V device, USB UAS, KVM, QEMU edk2, ZeroTier controller) apply unchanged
++ new kernel key: the CI builds the Edge-V kernels again and publishes
+  `kernel-25.12.6-<variant>-<key>` in khadas-kernels
++ automatic update: the `update` workflow checks every week for a new OpenWrt release, checks
+  the own patches against it (`openwrt/check-update.sh`) and switches, builds and releases it;
+  an issue when a patch does not apply
+
+## Downloads that survive network hiccups
+
 + `openwrt/ib/common.sh`: the SDK / ImageBuilder downloads resume a cut or stalled transfer
   (HTTP/2 reset, no data for 60 s), up to 5 tries; before, one cut ended the job
   (snapshot run 2026-12-07)

@@ -1,0 +1,97 @@
+name: update
+
+# New OpenWrt release of the series in openwrt/version (25.12.N):
+# openwrt/check-update.sh checks the own patches against it, then
+# - they apply: openwrt/set-version.sh on nokvm, tag v<release>-1, build.yml
+#   on that tag (Edge-V kernels ~2.5 h, then every image + boot test) and
+#   the release for the firmware selector
+# - one does not: an issue names it, nothing is switched
+# The release of the current version is made the same way when it has no
+# v<version>-N tag yet.
+# Pushes with the workflow token start no workflow, so build.yml is started
+# with workflow_dispatch on the tag.
+
+on:
+  schedule:
+    - cron: '23 5 * * 2'  # Tuesday 05:23 UTC
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'OpenWrt release (empty: the newest of the series)'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: nokvm
+          fetch-depth: 0
+
+      - name: newer OpenWrt release
+        id: check
+        run: ./openwrt/check-update.sh ${{ inputs.version }}
+
+      - name: patches do not apply
+        if: steps.check.outputs.result == 'fail'
+        env:
+          LATEST: ${{ steps.check.outputs.latest }}
+          FAILED: ${{ steps.check.outputs.failed }}
+        run: |
+          title="OpenWrt $LATEST: patches do not apply"
+          n=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.title == \"$title\")] | length")
+          if [ "$n" = 0 ]; then
+            {
+              echo "OpenWrt $LATEST is out, the build stays on $(cat openwrt/version)."
+              echo "These patches do not apply to v$LATEST (\`./openwrt/check-update.sh $LATEST\`):"
+              echo
+              for p in $FAILED; do echo "- \`openwrt/$p\`"; done
+              echo
+              echo "Fix them, then \`./openwrt/set-version.sh $LATEST\`, push and run this workflow again."
+            } > issue.md
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -F body=@issue.md --jq .html_url
+          else
+            echo "issue \"$title\" is already open"
+          fi
+          echo "::error::OpenWrt $LATEST: patches do not apply: $FAILED"
+          exit 1
+
+      - name: switch to the new release
+        if: steps.check.outputs.result == 'ok'
+        env:
+          LATEST: ${{ steps.check.outputs.latest }}
+        run: |
+          ./openwrt/set-version.sh "$LATEST"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "OpenWrt $LATEST (automatic update, patches checked)"
+          git push origin HEAD:nokvm
+
+      - name: tag, build and release
+        if: steps.check.outputs.result != 'fail'
+        run: |
+          v=$(cat openwrt/version)
+          if [ -n "$(git tag -l "v$v-*")" ]; then
+            echo "OpenWrt $v is released: $(git tag -l "v$v-*" | tr '\n' ' ')"
+            exit 0
+          fi
+          tag=v$v-1
+          git tag "$tag"
+          git push origin "refs/tags/$tag"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/dispatches" \
+            -f ref="$tag" -f 'inputs[targets]=all'
+          echo "build.yml started on $tag: https://github.com/$GITHUB_REPOSITORY/actions/workflows/build.yml"
