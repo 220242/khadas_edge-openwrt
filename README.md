@@ -133,6 +133,13 @@ OW_REL=v25.12.6 JOBS=8 ./openwrt/build.sh
 the CI builds the new Edge-V kernels and every image. `OW_REL` / `OW_VER` in the environment
 still override it for a local build.
 
+**Automatic update** ([update.yml](.github/workflows/update.yml), Tuesdays 05:23 UTC or Actions →
+update → Run workflow): [openwrt/check-update.sh](openwrt/check-update.sh) looks for a newer
+release of the series and checks every own patch (also the feed patches) against it. They apply:
+`set-version.sh`, commit to `nokvm`, tag `v<release>-1`, build with the boot test and the
+release. One does not: an issue names the patch and the version stays. A version without a
+`v<version>-N` tag is released the same way.
+
 + [openwrt/patches](openwrt/patches) - Khadas Edge-V device (U-Boot with HDMI), USB UAS built in
 + [openwrt/ib](openwrt/ib) - x86 images: `sdk-feed.sh` (own packages with the official SDK),
   `imagebuilder.sh x86-64-pc|x86-64-vm|i386-pc|edge-v-official|nanopi-r5c|nanopi-zero2|orangepi-zero2|rpi-zero|rpi-zero2`;

@@ -6,6 +6,9 @@
   (Edge-V device, USB UAS, KVM, QEMU edk2, ZeroTier controller) apply unchanged
 + new kernel key: the CI builds the Edge-V kernels again and publishes
   `kernel-25.12.6-<variant>-<key>` in khadas-kernels
++ automatic update: the `update` workflow checks every week for a new OpenWrt release, checks
+  the own patches against it (`openwrt/check-update.sh`) and switches, builds and releases it;
+  an issue when a patch does not apply
 
 ## Boot test of the x86 images
 
