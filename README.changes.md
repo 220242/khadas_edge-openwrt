@@ -1,5 +1,10 @@
 # OpenWrt Khadas Change log
 
+## OpenWrt 25.12.7
+
++ OpenWrt 25.12.6 -> 25.12.7 (Linux 6.12.112 -> 6.12.122):
+  https://openwrt.org/releases/25.12/notes-25.12.7
+
 ## Automatic releases that need no attention
 
 + OpenWrt 25.12.7 was not built: the patch of the optional ZeroTier controller (not in the
