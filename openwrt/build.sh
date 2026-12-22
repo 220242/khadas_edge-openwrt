@@ -53,9 +53,26 @@ apply_patch() {
 		git -C "$dir" apply "$patch"
 	elif git -C "$dir" apply --reverse --check "$patch" 2>/dev/null; then
 		log "already applied $(basename "$patch")"
+	elif git -C "$dir" apply -C1 --check "$patch" 2>/dev/null; then
+		# a line near the change is new in this release
+		log "apply $(basename "$patch") (reduced context)"
+		git -C "$dir" apply -C1 "$patch"
+	elif git -C "$dir" apply -C1 --reverse --check "$patch" 2>/dev/null; then
+		log "already applied $(basename "$patch")"
 	else
 		die "patch $patch does not apply to $dir"
 	fi
+}
+
+# retry CMD...: network commands, 5 tries
+retry() {
+	local i
+	for i in 1 2 3 4 5; do
+		"$@" && return 0
+		log "failed (try $i of 5): $*"
+		sleep $((i * 15))
+	done
+	return 1
 }
 
 ## source
@@ -65,7 +82,7 @@ if [ ! -d "$SRC/.git" ]; then
 	mkdir -p "$SRC"
 	git -C "$SRC" init -q
 	git -C "$SRC" remote add origin "$OW_GIT"
-	git -C "$SRC" fetch --depth 1 origin tag "$OW_REL"
+	retry git -C "$SRC" fetch --depth 1 origin tag "$OW_REL" || { rm -rf "$SRC/.git"; die "can not fetch $OW_REL"; }
 	git -C "$SRC" checkout -q "$OW_REL"
 fi
 
@@ -73,8 +90,10 @@ cd "$SRC"
 
 PATCHES="$TOP/patches"
 [ "$WITH_KVM" = 1 ] && PATCHES="$PATCHES $TOP/patches-kvm"
+[ "${ZT_CONTROLLER:-0}" = 1 ] && PATCHES="$PATCHES $TOP/patches-zt"
 for d in $PATCHES; do
 	for p in "$d"/*.patch; do
+		[ -f "$p" ] || continue
 		apply_patch "$SRC" "$p"
 	done
 done
@@ -88,7 +107,7 @@ sed -e 's#https://git.openwrt.org/feed/packages.git#https://github.com/openwrt/p
 echo "src-link khadas $TOP/feed" >> feeds.conf
 
 log "feeds update"
-./scripts/feeds update -a
+retry ./scripts/feeds update -a
 
 for pd in $PATCHES; do
 	for d in "$pd"/feeds/*/; do
@@ -100,6 +119,12 @@ for pd in $PATCHES; do
 		done
 	done
 done
+
+# QEMU with edk2 for rockchip: release above the official package
+if [ "$WITH_KVM" = 1 ]; then
+	sed -i 's/^PKG_RELEASE:=.*/PKG_RELEASE:=101/' feeds/packages/utils/qemu/Makefile
+	grep -q '^PKG_RELEASE:=101$' feeds/packages/utils/qemu/Makefile || die "no PKG_RELEASE in the QEMU Makefile"
+fi
 
 log "feeds install"
 ./scripts/feeds update -i

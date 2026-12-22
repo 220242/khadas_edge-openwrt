@@ -4,7 +4,9 @@
 ##
 ## USAGE
 ##   ./openwrt/set-version.sh 25.12.6
+##   KERNELS="6.12.94 -> 6.12.112" ./openwrt/set-version.sh 25.12.6
 ##
+## Adds a section to README.changes.md (release notes) unless it has one.
 ## A new release changes the kernel key: the CI builds the Edge-V kernels
 ## (~2 h) on the next push. Check the patches (openwrt/patches*) first with
 ## ./openwrt/build.sh prepare. A new series (26.x) also changes "OpenWrt 25.12"
@@ -23,6 +25,21 @@ OLD=$(cat openwrt/version)
 re() { printf '%s' "$1" | sed 's/\./\\./g'; }
 sed -i "s/$(re "$OLD")/$NEW/g" README.md
 echo "$NEW" > openwrt/version
+
+if ! grep -qx "## OpenWrt $NEW" README.changes.md; then
+	n=${NEW%-rc*}
+	{
+		sed -n 1p README.changes.md
+		echo
+		echo "## OpenWrt $NEW"
+		echo
+		echo "+ OpenWrt $OLD -> $NEW${KERNELS:+ (Linux $KERNELS)}:"
+		echo "  https://openwrt.org/releases/${n%.*}/notes-$NEW"
+		sed 1d README.changes.md
+	} > README.changes.new
+	cat README.changes.new > README.changes.md
+	rm README.changes.new
+fi
 
 old_series=${OLD%.*} new_series=${NEW%.*}
 new_series=${new_series%-rc*}

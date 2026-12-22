@@ -13,6 +13,17 @@ DL=${DL:-$WORK/dl}
 log() { echo "[i] $*" >&2; }
 die() { echo "[e] $*" >&2; exit 1; }
 
+# retry CMD...: network commands, 5 tries
+retry() {
+	local i
+	for i in 1 2 3 4 5; do
+		"$@" && return 0
+		log "failed (try $i of 5): $*"
+		sleep $((i * 15))
+	done
+	return 1
+}
+
 # fetch URL OUT: download a big file; a cut or stalled transfer (HTTP/2
 # reset, no data for 60 s) is resumed, up to 5 tries
 fetch() {

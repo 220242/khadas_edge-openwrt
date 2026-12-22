@@ -23,7 +23,7 @@ cd "$SDK"
 github_feeds feeds.conf.default > feeds.conf
 echo "src-link khadas $IB_TOP/feed" >> feeds.conf
 log "feeds update"
-./scripts/feeds update -a >/dev/null
+retry ./scripts/feeds update -a >/dev/null
 ./scripts/feeds install luci-base $PKGS >/dev/null
 # runtime dependencies are compile dependencies in OpenWrt: without these
 # (Go / C++, not needed to package scripts) the SDK would build all of

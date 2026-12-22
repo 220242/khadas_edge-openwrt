@@ -1,5 +1,22 @@
 # OpenWrt Khadas Change log
 
+## Automatic releases that need no attention
+
++ OpenWrt 25.12.7 was not built: the patch of the optional ZeroTier controller (not in the
+  published images) did not apply, and the issue about it failed (Issues are disabled). The patch is
+  rebased and lives in `openwrt/patches-zt`, used with `ZT_CONTROLLER=1` only
++ `update` workflow (`openwrt/ci-update.sh`): every day; waits for the binaries of a tagged release;
+  starts failed jobs again (3 attempts); tags `v<release>-<n+1>` after a fix; checks `KERNELS_TOKEN`
+  and warns before it expires; keeps the schedules enabled (GitHub stops them after 60 days without
+  commits); tells about a new OpenWrt series; without Issues the run fails, so a mail is sent
++ patches apply with reduced context too; the QEMU patch does not depend on the QEMU version
++ `edge-v-kvm`: the own QEMU (UEFI) is pinned, a newer official one can not replace it
++ kernel jobs: a network error no longer starts a 2 h build; ImageBuilder and apk repository always
+  come from the same build
++ a release is published when every image is uploaded, not before
++ Edge-V image names with the version, as documented:
+  `openwrt-<version>-rockchip-armv8-khadas_edge-v[-kvm]-…`
+
 ## OpenWrt 25.12.6
 
 + OpenWrt 25.12.5 -> 25.12.6 (Linux 6.12.94 -> 6.12.112, new feed commits); the own patches

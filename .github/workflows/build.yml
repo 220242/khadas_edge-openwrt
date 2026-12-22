@@ -39,7 +39,7 @@ jobs:
       KVM: ${{ matrix.variant == 'edge-v-kvm' && '1' || '0' }}
       GH_TOKEN: ${{ secrets.KERNELS_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: OpenWrt version
         run: |
@@ -57,16 +57,21 @@ jobs:
             echo "APK_BRANCH=apk-${tag#kernel-}"
             echo "APK_REPO_URL=https://raw.githubusercontent.com/$KERNELS_REPO/apk-${tag#kernel-}"
           } >> "$GITHUB_ENV"
-          if curl -fsS -o /dev/null ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} \
-              "https://api.github.com/repos/$KERNELS_REPO/releases/tags/$tag"; then
+          # the file ib-edge-v reads; only a clear 404 starts the 2 h build
+          code=$(curl -sSL --retry 5 -o /dev/null -w '%{http_code}' \
+            "https://github.com/$KERNELS_REPO/releases/download/$tag/sha256sums" || true)
+          if [ "$code" = 200 ]; then
             echo "kernel $tag: already built"
             echo "build=0" >> "$GITHUB_OUTPUT"
+          elif [ "$code" != 404 ]; then
+            echo "::error::can not check kernel $tag (HTTP $code)"
+            exit 1
           else
             [ -n "$GH_TOKEN" ] || { echo "::error::kernel $tag is not built yet and there is no KERNELS_TOKEN secret"; exit 1; }
             # write access before the 2 h build, not after it
             push=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$KERNELS_REPO" |
-              python3 -c 'import json,sys; print(json.load(sys.stdin).get("permissions", {}).get("push", False))')
-            [ "$push" = True ] || { echo "::error::KERNELS_TOKEN can not write to $KERNELS_REPO (fine-grained token: repository $KERNELS_REPO, Contents: Read and write)"; exit 1; }
+              python3 -c 'import json,sys; print(json.load(sys.stdin).get("permissions", {}).get("push", False))' || true)
+            [ "$push" = True ] || { echo "::error::KERNELS_TOKEN is expired or can not write to $KERNELS_REPO (fine-grained token: repository $KERNELS_REPO, Contents: Read and write)"; exit 1; }
             echo "kernel $tag: build"
             echo "build=1" >> "$GITHUB_OUTPUT"
           fi
@@ -92,7 +97,7 @@ jobs:
 
       - name: cache sources
         if: steps.key.outputs.build == '1'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /mnt/build/openwrt/dl
           key: dl-${{ env.OW_REL }}-${{ hashFiles('openwrt/diffconfig', 'openwrt/feed/**/Makefile') }}
@@ -115,8 +120,11 @@ jobs:
         run: |
           set -e
           remote="https://x-access-token:${GH_TOKEN}@github.com/${KERNELS_REPO}.git"
-          if git ls-remote --exit-code "$remote" "refs/heads/$APK_BRANCH" >/dev/null; then
-            echo "branch $APK_BRANCH exists"
+          # a parallel run (push + tag) was faster: keep its kernel, the
+          # repository and the ImageBuilder must come from one build
+          if gh release view "$TAG" --repo "$KERNELS_REPO" >/dev/null 2>&1; then
+            echo "$TAG was published meanwhile"
+            echo "PUBLISHED=1" >> "$GITHUB_ENV"
             exit 0
           fi
           cd out/apk-repo${{ matrix.variant == 'edge-v-kvm' && '-kvm' || '' }}
@@ -131,11 +139,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -q -m "apk repository $TAG"
-          git push -q "$remote" "HEAD:refs/heads/$APK_BRANCH"
+          # --force: a branch without its release is left from a failed run
+          for i in 1 2 3 4 5; do
+            git push -q --force "$remote" "HEAD:refs/heads/$APK_BRANCH" && break
+            [ "$i" -lt 5 ] || exit 1
+            sleep $((i * 15))
+          done
           echo "published $APK_REPO_URL"
 
       - name: publish ImageBuilder
-        if: steps.key.outputs.build == '1'
+        if: steps.key.outputs.build == '1' && env.PUBLISHED != '1'
         run: |
           set -e
           s=${{ matrix.variant == 'edge-v-kvm' && '-kvm' || '' }}
@@ -154,7 +167,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: OpenWrt version
         run: |
@@ -171,7 +184,7 @@ jobs:
             zlib1g-dev file wget bzip2 zstd
 
       - name: cache SDK
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: build/ib/dl
           key: ib-sdk-${{ env.OW_VER }}
@@ -179,8 +192,9 @@ jobs:
       - name: build feed packages
         run: ./openwrt/ib/sdk-feed.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
+          overwrite: true  # failed jobs run again
           name: feed-packages
           path: out/feed/*.apk
 
@@ -196,7 +210,7 @@ jobs:
         variant: [ x86-64-pc, x86-64-vm, i386-pc, edge-v-official, nanopi-r5c,
                    nanopi-zero2, orangepi-zero2, rpi-zero, rpi-zero2 ]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: OpenWrt version
         run: |
@@ -212,12 +226,12 @@ jobs:
             wget zstd qemu-utils u-boot-tools device-tree-compiler
 
       - name: cache ImageBuilder
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: build/ib/dl
           key: ib-${{ env.OW_VER }}-${{ matrix.variant }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: feed-packages
           path: out/feed
@@ -231,8 +245,9 @@ jobs:
       - name: build ${{ matrix.variant }}
         run: ./openwrt/ib/imagebuilder.sh ${{ matrix.variant }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
+          overwrite: true  # failed jobs run again
           name: openwrt-${{ env.OW_VER }}-${{ matrix.variant }}
           path: out/${{ matrix.variant }}/*
 
@@ -247,7 +262,7 @@ jobs:
       matrix:
         variant: [ edge-v, edge-v-kvm ]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: OpenWrt version
         run: |
@@ -263,12 +278,12 @@ jobs:
             wget zstd qemu-utils u-boot-tools device-tree-compiler
 
       - name: cache ImageBuilder
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: build/ib/dl
           key: ib-${{ env.OW_VER }}-${{ matrix.variant }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: feed-packages
           path: out/feed
@@ -276,8 +291,9 @@ jobs:
       - name: build ${{ matrix.variant }}
         run: ./openwrt/ib/imagebuilder.sh ${{ matrix.variant }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
+          overwrite: true  # failed jobs run again
           name: openwrt-${{ env.OW_VER }}-${{ matrix.variant }}
           path: out/${{ matrix.variant }}/*
 
@@ -298,7 +314,7 @@ jobs:
           - { variant: x86-64-pc, image: x86-64-pc-efi.img.gz, fw: uefi }
           - { variant: i386-pc, image: i386-pc-bios.img.gz, fw: bios }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: OpenWrt version
         run: echo "OW_VER=$(cat openwrt/version)" >> "$GITHUB_ENV"
@@ -312,7 +328,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: openwrt-${{ env.OW_VER }}-${{ matrix.variant }}
           path: img
@@ -320,9 +336,10 @@ jobs:
       - name: boot ${{ matrix.image }} (${{ matrix.fw }})
         run: ./openwrt/ib/boot-test.sh img/openwrt-$OW_VER-${{ matrix.image }} ${{ matrix.fw }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
+          overwrite: true  # failed jobs run again
           name: boot-test-${{ matrix.variant }}-${{ matrix.fw }}
           path: out/boot-test/
 
@@ -333,7 +350,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       # whole history + tags: release notes = change log since the previous tag
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
@@ -343,7 +360,7 @@ jobs:
           ./openwrt/release-notes.sh > release-notes.md
           cat release-notes.md
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: openwrt-*
           path: dl
@@ -363,7 +380,18 @@ jobs:
           (cd rel && sha256sum -- $(ls | grep -v '^sha256sums') > SHA256SUMS)
           ls -l rel
 
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: rel/*
-          body_path: release-notes.md
+      # draft until every image is uploaded: the firmware selector and the
+      # updater of the devices never see half a release
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --verify-tag --draft --title "$TAG" --notes-file release-notes.md
+          for i in 1 2 3 4 5; do
+            gh release upload "$TAG" rel/* --clobber && break
+            [ "$i" -lt 5 ] || exit 1
+            sleep $((i * 15))
+          done
+          gh release edit "$TAG" --draft=false --latest --notes-file release-notes.md

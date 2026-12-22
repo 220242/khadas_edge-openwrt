@@ -218,6 +218,19 @@ if [ -n "$KERNEL" ]; then
 	pkgs=$(cat $cfgs | sed -n -e 's/^CONFIG_PACKAGE_\(.*\)=y$/\1/p' \
 		-e 's/^# CONFIG_PACKAGE_\(.*\) is not set$/-\1/p' | tr '\n' ' ')
 fi
+if [ "$KERNEL" = edge-v-kvm ]; then
+	# downloads.openwrt.org follows the 25.12 branch: a newer official QEMU
+	# (no edk2 on rockchip) would win over the own one, so pin its version
+	# ("~", not "=": FormatPackages of the ImageBuilder gives a "=version" to
+	# every package after it too)
+	curl -fsSL --retry 5 --retry-all-errors "$APK_REPO/khadas/packages.adb" -o "$WORK/khadas.adb" ||
+		die "can not read $APK_REPO/khadas/packages.adb"
+	qver=$("$IB/staging_dir/host/bin/apk" adbdump --allow-untrusted "$WORK/khadas.adb" |
+		grep -A 1 -E 'name: qemu-aarch64-softmmu$' | sed -n 's/.*version: *//p' | head -n 1)
+	[ -n "$qver" ] || die "no qemu-aarch64-softmmu in $APK_REPO/khadas"
+	log "QEMU $qver"
+	pkgs=$(echo " $pkgs " | sed -E "s/ (qemu-[a-z0-9_-]+) / \\1~$qver /g; s/ (qemu-[a-z0-9_-]+) / \\1~$qver /g")
+fi
 for l in $LISTS; do
 	while read -r p; do
 		case "$p" in
@@ -313,6 +326,7 @@ case "$VARIANT" in
 		for f in "$BIN"/*khadas_edge-v*.img.gz "$BIN"/*khadas_edge-v*.manifest; do
 			[ -f "$f" ] || continue
 			b=$(basename "$f")
+			b=${b/#openwrt-rockchip-/openwrt-$OW_VER-rockchip-}
 			[ "$VARIANT" = edge-v-kvm ] && b=${b/khadas_edge-v/khadas_edge-v-kvm}
 			cp "$f" "$DEST/$b"
 		done

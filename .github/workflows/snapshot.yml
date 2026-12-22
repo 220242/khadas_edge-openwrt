@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: install build dependencies
         run: |
@@ -43,8 +43,9 @@ jobs:
       - name: build feed packages
         run: ./openwrt/ib/sdk-feed.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
+          overwrite: true  # failed jobs run again
           name: snapshot-feed-packages
           path: out/feed/*.apk
           retention-days: 7
@@ -59,7 +60,7 @@ jobs:
         variant: [ x86-64-pc, x86-64-vm, i386-pc, edge-v-official, nanopi-r5c,
                    nanopi-zero2, orangepi-zero2, rpi-zero, rpi-zero2 ]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: install dependencies
         run: |
@@ -68,7 +69,7 @@ jobs:
             libssl-dev python3 python3-setuptools rsync unzip zlib1g-dev file \
             wget zstd qemu-utils u-boot-tools device-tree-compiler
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: snapshot-feed-packages
           path: out/feed
@@ -97,8 +98,9 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
+          overwrite: true  # failed jobs run again
           name: openwrt-SNAPSHOT-${{ matrix.variant }}
           path: out/${{ matrix.variant }}/*
           retention-days: 30

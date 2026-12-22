@@ -133,14 +133,23 @@ OW_REL=v25.12.6 JOBS=8 ./openwrt/build.sh
 the CI builds the new Edge-V kernels and every image. `OW_REL` / `OW_VER` in the environment
 still override it for a local build.
 
-**Automatic update** ([update.yml](.github/workflows/update.yml), Tuesdays 05:23 UTC or Actions →
-update → Run workflow): [openwrt/check-update.sh](openwrt/check-update.sh) looks for a newer
-release of the series and checks every own patch (also the feed patches) against it. They apply:
-`set-version.sh`, commit to `nokvm`, tag `v<release>-1`, build with the boot test and the
-release. One does not: an issue names the patch and the version stays. A version without a
-`v<version>-N` tag is released the same way.
+**Automatic update** ([update.yml](.github/workflows/update.yml) →
+[openwrt/ci-update.sh](openwrt/ci-update.sh), every day 05:23 UTC or Actions → update → Run workflow):
 
-+ [openwrt/patches](openwrt/patches) - Khadas Edge-V device (U-Boot with HDMI), USB UAS built in
+1. [openwrt/check-update.sh](openwrt/check-update.sh) looks for a newer release of the series, waits
+   until its ImageBuilders / SDKs are on downloads.openwrt.org and checks every own patch against it
+2. `set-version.sh`, commit to `nokvm`, tag `v<release>-1`, build on the tag (kernels, images, boot
+   test), release
+3. a failed build: the failed jobs run again, 3 attempts; after a fix pushed to `nokvm` the next run
+   tags `v<release>-2` by itself
+
+It needs a human for: a patch that does not apply, 3 failed attempts, `KERNELS_TOKEN` expired or
+about to expire, a new OpenWrt series (never switched automatically). That opens an issue; with
+Issues disabled in the repository settings the `update` run fails instead (GitHub sends a mail).
+
++ [openwrt/patches](openwrt/patches) - Khadas Edge-V device (U-Boot with HDMI), USB UAS built in;
+  `patches-kvm`: KVM variant, `patches-zt`: ZeroTier controller (`ZT_CONTROLLER=1` only, does not
+  hold back a release)
 + [openwrt/ib](openwrt/ib) - x86 images: `sdk-feed.sh` (own packages with the official SDK),
   `imagebuilder.sh x86-64-pc|x86-64-vm|i386-pc|edge-v-official|nanopi-r5c|nanopi-zero2|orangepi-zero2|rpi-zero|rpi-zero2`;
   boards OpenWrt does not have (Edge-V, NanoPi Zero2) are added from `boards/*/board.conf` (dtb, U-Boot)

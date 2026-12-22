@@ -47,7 +47,7 @@ github_feeds feeds.conf.default > feeds.conf
 echo "src-link khadasofc $IB_TOP/feed-official" >> feeds.conf
 echo "src-link khadas $IB_TOP/feed" >> feeds.conf
 log "feeds update"
-./scripts/feeds update -a >/dev/null
+retry ./scripts/feeds update -a >/dev/null
 ./scripts/feeds install luci-base >/dev/null
 [ "$EDGE_HDMI" = 1 ] &&
 	./scripts/feeds install -p khadasofc kmod-drm-rockchip khadas-edge-console >/dev/null

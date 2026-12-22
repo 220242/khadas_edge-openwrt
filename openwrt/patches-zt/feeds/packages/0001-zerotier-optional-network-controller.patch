@@ -17,25 +17,23 @@ index e08ec75..7b7ab50 100644
 +
  endmenu
 diff --git a/net/zerotier/Makefile b/net/zerotier/Makefile
-index ffbab16..4f4e6b6 100644
+index 919c6d1..585426c 100644
 --- a/net/zerotier/Makefile
 +++ b/net/zerotier/Makefile
-@@ -21,6 +21,7 @@ PKG_LICENSE_FILES:=LICENSE.txt
+@@ -19,6 +19,7 @@ PKG_LICENSE:=MPL-2.0
+ PKG_LICENSE_FILES:=LICENSE.txt
+ PKG_CPE_ID:=cpe:/a:zerotier:zerotierone
+ 
++PKG_CONFIG_DEPENDS:=CONFIG_ZEROTIER_ENABLE_CONTROLLER
  PKG_ASLR_PIE:=0
  PKG_BUILD_PARALLEL:=1
- PKG_BUILD_FLAGS:=gc-sections
-+PKG_CONFIG_DEPENDS:=CONFIG_ZEROTIER_ENABLE_CONTROLLER
- 
- include $(INCLUDE_DIR)/package.mk
- 
-@@ -45,6 +46,10 @@ ifeq ($(CONFIG_ZEROTIER_ENABLE_DEBUG),y)
- MAKE_FLAGS += ZT_DEBUG=1
- endif
- 
-+ifeq ($(CONFIG_ZEROTIER_ENABLE_CONTROLLER),y)
-+MAKE_FLAGS += ZT_NONFREE=1
-+endif
-+
+ PKG_BUILD_FLAGS:=gc-sections no-mips16
+@@ -49,7 +50,7 @@ endif
  MAKE_FLAGS += \
  	ZT_EMBEDDED=1 \
  	ZT_SSO_SUPPORTED=0 \
+-	ZT_NONFREE=0 \
++	ZT_NONFREE=$(if $(CONFIG_ZEROTIER_ENABLE_CONTROLLER),1,0) \
+ 	DEFS="" \
+ 	OSTYPE="Linux" \
+ 
