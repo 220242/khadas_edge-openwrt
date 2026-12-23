@@ -6,6 +6,9 @@
   that publishes the `snapshot` pre-release (the concurrency group was shared)
 + README: the `nokvm` branch does have one VM image (`edge-v-kvm`); the daily build retries of the
   automatic update
++ `khadas-storage`: a failed install to disk (disk too small, write error, ...) is marked failed;
+  before, it stayed "running" and no other install could start until a reboot. The disk name must
+  be one line, the uploaded image path may not contain `..` (new Edge-V kernels)
 
 ## SNAPSHOT pre-release
 
