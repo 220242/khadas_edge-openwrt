@@ -67,11 +67,17 @@ controller_available() {
 	[ "$(api GET /controller | jsonfilter -e '@.controller' 2>/dev/null)" = "true" ]
 }
 
+# one line only: grep checks every line, "id<newline>x" would pass
+NL='
+'
+
 valid_nwid() {
+	case "$1" in *"$NL"*) return 1 ;; esac
 	echo "$1" | grep -qE '^[0-9a-f]{16}$'
 }
 
 valid_member() {
+	case "$1" in *"$NL"*) return 1 ;; esac
 	echo "$1" | grep -qE '^[0-9a-f]{10}$'
 }
 

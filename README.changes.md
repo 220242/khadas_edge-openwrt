@@ -1,5 +1,14 @@
 # OpenWrt Khadas Change log
 
+## Fixes from a project review
+
++ release: published only when every job succeeded; before, a failed kernel or feed job only
+  skipped the jobs after it, and the release went out without the Edge-V (or any) images
++ `sdk-board.sh`: the vermagic check of the HDMI kmods no longer fails now and then
+  (`strings | grep -q` under `pipefail`)
++ `docker-apps`, `zt-gateway`: app / image names and ZeroTier IDs must be one line (a second
+  line passed the check)
+
 ## OpenWrt 25.12.7
 
 + OpenWrt 25.12.6 -> 25.12.7 (Linux 6.12.112 -> 6.12.122):
