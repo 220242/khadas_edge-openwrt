@@ -9,6 +9,14 @@
 + `docker-apps`, `zt-gateway`: app / image names and ZeroTier IDs must be one line (a second
   line passed the check)
 + CI job `lint`: shellcheck of every shell script (settings in `.shellcheckrc`)
++ removed `actionlint_py-1.7.12.25.tar.gz`, committed into the repository root by mistake
+
+## Automatic update: one bad day is no harm
+
++ `update` workflow: a release build that still fails after 3 quick attempts is started again once a
+  day (up to 5 more days) instead of waiting for a human, so a downloads.openwrt.org outage no longer
+  stops the release; the mail about it still comes
++ the automatic version commit rebases onto `nokvm` when a PR was merged during the run
 
 ## OpenWrt 25.12.7
 
