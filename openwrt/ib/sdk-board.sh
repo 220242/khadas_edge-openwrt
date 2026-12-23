@@ -98,7 +98,9 @@ kver=${kver#linux-}
 for m in dw-hdmi rockchipdrm; do
 	ko=$(find "$x/lib/modules" -name "$m.ko")
 	[ -n "$ko" ] || die "$(basename "$f"): no $m.ko"
-	strings "$ko" | grep -q "^vermagic=$kver " || die "$m.ko: not built for $kver"
+	# not "strings | grep -q": grep stops early, strings gets SIGPIPE and
+	# pipefail fails the check now and then
+	grep -q "^vermagic=$kver " < <(strings "$ko") || die "$m.ko: not built for $kver"
 done
 log "$(basename "$f"): $(cd "$x" && find lib -type f | tr '\n' ' ')"
 fi

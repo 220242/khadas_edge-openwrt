@@ -344,9 +344,15 @@ jobs:
           path: out/boot-test/
 
   # tag v*: one release with every image, the firmware selector reads it
+  # every job must have succeeded: a failed kernel or feed job only skips the
+  # jobs after it, a release would then lack the Edge-V (or every) image
   release:
-    needs: [ ib, ib-edge-v, boot-test ]
-    if: always() && startsWith(github.ref, 'refs/tags/v') && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    needs: [ kernel, feed, ib, ib-edge-v, boot-test ]
+    if: >-
+      always() && startsWith(github.ref, 'refs/tags/v') &&
+      needs.kernel.result == 'success' && needs.feed.result == 'success' &&
+      needs.ib.result == 'success' && needs.ib-edge-v.result == 'success' &&
+      needs.boot-test.result == 'success'
     runs-on: ubuntu-24.04
     steps:
       # whole history + tags: release notes = change log since the previous tag
@@ -368,15 +374,10 @@ jobs:
       - name: collect
         run: |
           mkdir -p rel
-          for d in dl/*/; do
-            v=$(basename "$d")
-            for f in "$d"*; do
-              case "$f" in
-                */sha256sums) cp "$f" "rel/sha256sums-$v" ;;
-                *) cp "$f" rel/ ;;
-              esac
-            done
-          done
+          # images, .manifest, sha256sums-<variant> of every variant
+          cp dl/*/* rel/
+          n=$(ls rel/*.img.gz rel/*.qcow2 2>/dev/null | wc -l)
+          [ "$n" -gt 0 ] || { echo "::error::no images to release"; exit 1; }
           (cd rel && sha256sum -- $(ls | grep -v '^sha256sums') > SHA256SUMS)
           ls -l rel
 

@@ -1,0 +1,32 @@
+name: lint
+
+# shellcheck of every shell script (build scripts, CI scripts, the scripts
+# that run on the devices); settings in .shellcheckrc
+
+on:
+  push:
+    branches: [ nokvm, 'claude/**' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: install shellcheck
+        run: pip install --user shellcheck-py==0.12.0.1
+
+      - name: shellcheck
+        run: |
+          # every tracked file with a sh / bash shebang
+          git ls-files -z | while IFS= read -r -d '' f; do
+            if head -n 1 "$f" 2>/dev/null | grep -qE '^#!.*\b(ba)?sh\b'; then echo "$f"; fi
+          done > scripts.txt
+          echo "$(wc -l < scripts.txt) scripts"
+          xargs -a scripts.txt -d '\n' "$HOME/.local/bin/shellcheck" -S warning

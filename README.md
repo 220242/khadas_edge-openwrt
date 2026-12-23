@@ -65,7 +65,7 @@ with all images (the firmware selector reads the releases):
 
 | device | file | build |
 |---|---|---|
-| Khadas Edge-V | `openwrt-25.12.7-rockchip-armv8-khadas_edge-v-squashfs-sysupgrade.img.gz` | own kernel + ImageBuilder, ~5 min (kernel ~2 h, only when it changes) |
+| Khadas Edge-V | `openwrt-25.12.7-rockchip-armv8-khadas_edge-v-squashfs-sysupgrade.img.gz` (also `-ext4-`) | own kernel + ImageBuilder, ~5 min (kernel ~2 h, only when it changes) |
 | Khadas Edge-V + KVM | `openwrt-25.12.7-rockchip-armv8-khadas_edge-v-kvm-squashfs-sysupgrade.img.gz` | own kernel (`KVM=1`) + ImageBuilder |
 | PC / server x86_64 | `openwrt-25.12.7-x86-64-pc-efi.img.gz` (UEFI + BIOS), `…-pc-bios.img.gz` | ImageBuilder, ~15 min |
 | virtual machine x86_64 | `openwrt-25.12.7-x86-64-vm.qcow2` (Proxmox / QEMU), `.vmdk` (VMware), `.vdi` (VirtualBox), `.vhdx` (Hyper-V), `.img.gz` | ImageBuilder |
@@ -222,7 +222,7 @@ is ignored while the eMMC still has its boot loader.
 + normal packages (`apk add …`, `System → Software`) come from downloads.openwrt.org
   (25.12.7, `aarch64_generic`): same release and ABI as this image
 + **kernel modules can not** come from there: official kmods are built for the official
-  kernel (`kernel=6.12.94~<hash>`); the Edge-V kernel has USB UAS built in (root on a USB SSD)
+  kernel (`kernel=6.12.<n>~<hash>`); the Edge-V kernel has USB UAS built in (root on a USB SSD)
   and the HDMI driver, so its hash differs and apk refuses them. The x86 images use the official
   kernel: there `apk add kmod-…` works from downloads.openwrt.org
 + so the kernel build makes **every kmod** (`CONFIG_ALL_KMODS`) for this kernel and publishes

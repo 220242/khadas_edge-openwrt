@@ -1,5 +1,16 @@
 # OpenWrt Khadas Change log
 
+## Fixes from a project review
+
++ release: published only when every job succeeded; before, a failed kernel or feed job only
+  skipped the jobs after it, and the release went out without the Edge-V (or any) images
++ `sdk-board.sh`: the vermagic check of the HDMI kmods no longer fails now and then
+  (`strings | grep -q` under `pipefail`)
++ `docker-apps`, `zt-gateway`: app / image names and ZeroTier IDs must be one line (a second
+  line passed the check)
++ CI job `lint`: shellcheck of every shell script (settings in `.shellcheckrc`)
++ removed `actionlint_py-1.7.12.25.tar.gz`, committed into the repository root by mistake
+
 ## Automatic update: one bad day is no harm
 
 + `update` workflow: a release build that still fails after 3 quick attempts is started again once a

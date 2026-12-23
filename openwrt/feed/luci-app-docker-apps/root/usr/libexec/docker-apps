@@ -26,11 +26,17 @@ die() {
 	exit 1
 }
 
+# one line only: grep checks every line, "ok<newline>../x" would pass
+NL='
+'
+
 valid_name() {
+	case "$1" in *"$NL"*) return 1 ;; esac
 	echo "$1" | grep -qE '^[a-z0-9][a-z0-9_-]{0,31}$'
 }
 
 valid_image() {
+	case "$1" in *"$NL"*) return 1 ;; esac
 	echo "$1" | grep -qE '^[A-Za-z0-9][A-Za-z0-9._/:@+-]{0,254}$'
 }
 
