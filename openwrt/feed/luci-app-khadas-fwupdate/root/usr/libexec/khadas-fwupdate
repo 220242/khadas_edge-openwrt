@@ -10,6 +10,7 @@
 #
 # /etc/khadas-release (written by openwrt/ib/imagebuilder.sh):
 #   VARIANT=edge-v  REPO=owner/name  TAG=v1.2 (empty: not a release build)  BUILD_DATE=2026-01-01T00:00:00Z
+#   CHANNEL=stable (latest release) | snapshot (pre-release "snapshot", named snapshot-<run id>)
 
 . /usr/share/libubox/jshn.sh
 
@@ -24,8 +25,8 @@ CHECK=$WORK/check.json
 IMAGE=$WORK/firmware.img.gz
 JOB_LOG=$WORK/job.log
 JOB_STATE=$WORK/job.state
-# version part of an image name: 25.12.5, 25.12.0-rc1, 24.10-SNAPSHOT
-VER='[0-9][0-9.]*(-rc[0-9]+|-SNAPSHOT)?'
+# version part of an image name: 25.12.5, 25.12.0-rc1, 24.10-SNAPSHOT, SNAPSHOT
+VER='([0-9][0-9.]*(-rc[0-9]+|-SNAPSHOT)?|SNAPSHOT)'
 
 die() {
 	echo "ERROR: $*" >&2
@@ -33,9 +34,10 @@ die() {
 }
 
 load_release() {
-	VARIANT='' REPO='' TAG='' BUILD_DATE=''
+	VARIANT='' REPO='' TAG='' BUILD_DATE='' CHANNEL=''
 	[ -f "$RELEASE_FILE" ] && . "$RELEASE_FILE"
 	REPO=${REPO:-220242/khadas_edge-openwrt}
+	CHANNEL=${CHANNEL:-stable}
 	[ -n "$VARIANT" ] && return 0
 	# own source build (openwrt/build.sh): no release file
 	case "$(cat /tmp/sysinfo/board_name 2>/dev/null)" in
@@ -92,6 +94,7 @@ add_release_info() {
 	json_add_string repo "$REPO"
 	json_add_string tag "$TAG"
 	json_add_string build_date "$BUILD_DATE"
+	json_add_string channel "$CHANNEL"
 }
 
 check() {
@@ -100,11 +103,19 @@ check() {
 	load_release
 	[ -n "$VARIANT" ] || die "unknown device variant: no $RELEASE_FILE"
 	regex=$(image_regex)
-	fetch "$API/repos/$REPO/releases/latest" "$rel.tmp" ||
-		die "can not read the latest release of https://github.com/$REPO"
+	# releases/latest is the newest stable release (never a pre-release)
+	if [ "$CHANNEL" = snapshot ]; then
+		fetch "$API/repos/$REPO/releases/tags/snapshot" "$rel.tmp" ||
+			die "can not read the snapshot release of https://github.com/$REPO"
+	else
+		fetch "$API/repos/$REPO/releases/latest" "$rel.tmp" ||
+			die "can not read the latest release of https://github.com/$REPO"
+	fi
 	mv "$rel.tmp" "$rel"
 
 	tag=$(jsonfilter -i "$rel" -e '@.tag_name')
+	# the rolling snapshot release keeps its tag, its name is snapshot-<run id>
+	[ "$CHANNEL" != snapshot ] || tag=$(jsonfilter -i "$rel" -e '@.name')
 	[ -n "$tag" ] || die "no release in https://github.com/$REPO"
 	published=$(jsonfilter -i "$rel" -e '@.published_at')
 	names=$(jsonfilter -i "$rel" -e '@.assets[*].name')
