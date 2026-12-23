@@ -10,8 +10,10 @@
 ##      no tag             -> tag v<version>-1, start build.yml on it
 ##      build is running   -> wait
 ##      build failed       -> the branch has a newer commit (a fix): next tag
-##                            v<version>-<n+1>; else run the failed jobs again,
-##                            up to MAX_TRIES attempts
+##                            v<version>-<n+1>; else run the failed jobs again:
+##                            right away up to MAX_TRIES attempts, then once a
+##                            day (daily run) up to MAX_TRIES + MAX_DAYS, so a
+##                            mirror that is down for a day is no harm
 ##      release published  -> nothing to do
 ##
 ## What needs a human becomes an issue; with issues disabled in the repository
@@ -19,7 +21,7 @@
 ##
 ## USAGE   ./openwrt/ci-update.sh [VERSION]
 ## ENV     GITHUB_REPOSITORY, GH_TOKEN (contents, actions, issues: write),
-##         KERNELS_REPO, KERNELS_TOKEN, BRANCH=nokvm, MAX_TRIES=3
+##         KERNELS_REPO, KERNELS_TOKEN, BRANCH=nokvm, MAX_TRIES=3, MAX_DAYS=5
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,6 +29,7 @@ cd "$(dirname "$0")/.."
 R=repos/${GITHUB_REPOSITORY:?}
 BRANCH=${BRANCH:-nokvm}
 MAX_TRIES=${MAX_TRIES:-3}
+MAX_DAYS=${MAX_DAYS:-5}
 KERNELS_REPO=${KERNELS_REPO:-220242/khadas-kernels}
 WEB=https://github.com/$GITHUB_REPOSITORY
 rc=0
@@ -96,9 +99,20 @@ update_version() {
 			[ -z "$optional" ] || log "optional patches that do not apply (own builds only): $optional"
 			KERNELS=${k_new:+${k_old:+$k_old -> }$k_new} ./openwrt/set-version.sh "$latest"
 			git commit -qam "OpenWrt $latest (automatic update, patches checked)"
-			git push -q origin "HEAD:$BRANCH"
+			push_branch
 			log "switched to OpenWrt $latest" ;;
 	esac
+}
+
+# a PR merged meanwhile: rebase onto it, try again
+push_branch() {
+	local i
+	for i in 1 2 3; do
+		git push -q origin "HEAD:$BRANCH" && return 0
+		[ "$i" -lt 3 ] || return 1
+		log "push to $BRANCH rejected, rebasing (try $i of 3)"
+		git pull -q --rebase origin "$BRANCH"
+	done
 }
 
 ## 3. release of the current version
@@ -135,8 +149,15 @@ release_current() {
 	elif { [ "$concl" = failure ] || [ "$concl" = timed_out ]; } && [ "$try" -lt "$MAX_TRIES" ]; then
 		gh api -X POST "$R/actions/runs/$id/rerun-failed-jobs" >/dev/null
 		log "build of $tag: $concl, failed jobs started again (attempt $((try + 1)) of $MAX_TRIES)"
+	elif [ "${GITHUB_EVENT_NAME:-}" = workflow_run ]; then
+		# a daily attempt failed: the daily run decides (and reports) tomorrow
+		log "build of $tag: $concl after $try attempts, next attempt with the daily run"
 	else
-		notice "Release $tag is not published" "Build: $concl after $try attempt(s), $WEB/actions/runs/$id. Push a fix to \`$BRANCH\`: the next run tags \`v$v-$((n + 1))\` and builds it."
+		if { [ "$concl" = failure ] || [ "$concl" = timed_out ]; } && [ "$try" -lt "$((MAX_TRIES + MAX_DAYS))" ]; then
+			gh api -X POST "$R/actions/runs/$id/rerun-failed-jobs" >/dev/null
+			log "build of $tag: $concl, daily attempt $((try + 1)) of $((MAX_TRIES + MAX_DAYS)) started"
+		fi
+		notice "Release $tag is not published" "Build: $concl after $try attempt(s), $WEB/actions/runs/$id. The failed jobs run again once a day up to $((MAX_TRIES + MAX_DAYS)) attempts. If it is not a network problem, push a fix to \`$BRANCH\`: the next run tags \`v$v-$((n + 1))\` and builds it."
 	fi
 }
 

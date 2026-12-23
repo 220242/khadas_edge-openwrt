@@ -1,5 +1,12 @@
 # OpenWrt Khadas Change log
 
+## Automatic update: one bad day is no harm
+
++ `update` workflow: a release build that still fails after 3 quick attempts is started again once a
+  day (up to 5 more days) instead of waiting for a human, so a downloads.openwrt.org outage no longer
+  stops the release; the mail about it still comes
++ the automatic version commit rebases onto `nokvm` when a PR was merged during the run
+
 ## OpenWrt 25.12.7
 
 + OpenWrt 25.12.6 -> 25.12.7 (Linux 6.12.112 -> 6.12.122):
