@@ -21,8 +21,10 @@ on:
 permissions:
   contents: read
 
+# per event: a push that touches this workflow must not cancel the Monday run
+# (only that one publishes the pre-release)
 concurrency:
-  group: snapshot-${{ github.ref }}
+  group: snapshot-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 env:

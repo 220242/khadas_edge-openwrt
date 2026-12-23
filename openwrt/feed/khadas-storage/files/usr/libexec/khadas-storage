@@ -352,7 +352,8 @@ install_run() { # disk source keep bootext
 		# U-Boot environment of the source is not needed
 	else
 		case "$src" in
-			$WORK/*) ;;
+			*..*) die "invalid image path" ;;
+			"$WORK"/*) ;;
 			*) die "invalid image path" ;;
 		esac
 		[ -f "$src" ] || die "image $src not found"
@@ -403,7 +404,9 @@ install() {
 	echo running > "$JOB_STATE"
 	: > "$JOB_LOG"
 	(
-		if install_run "$@" >> "$JOB_LOG" 2>&1; then
+		# own subshell: die exits it, the job is then marked failed (before,
+		# a failed install stayed "running" until the next reboot)
+		if (install_run "$@") >> "$JOB_LOG" 2>&1; then
 			echo done > "$JOB_STATE"
 		else
 			echo failed > "$JOB_STATE"
@@ -421,6 +424,9 @@ case "$1" in
 	expand) expand ;;
 	install)
 		shift
+		# one line only: grep checks every line
+		case "$1" in *"
+"*) die "invalid disk" ;; esac
 		echo "$1" | grep -qE '^(sd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$' || \
 			{ [ -n "$KS_TEST" ] && echo "$1" | grep -qE '^loop[0-9]+$'; } || die "invalid disk"
 		install "$1" "${2:-system}" "${3:-1}" "${4:-0}"
