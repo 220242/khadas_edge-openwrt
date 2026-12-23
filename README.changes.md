@@ -8,6 +8,7 @@
   (`strings | grep -q` under `pipefail`)
 + `docker-apps`, `zt-gateway`: app / image names and ZeroTier IDs must be one line (a second
   line passed the check)
++ CI job `lint`: shellcheck of every shell script (settings in `.shellcheckrc`)
 
 ## OpenWrt 25.12.7
 

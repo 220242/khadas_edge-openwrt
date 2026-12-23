@@ -103,6 +103,7 @@ log "boot $VARIANT ($FW) $IMAGE, host ${HOST:-?}, console $CONSOLE"
 "$QEMU" "${args[@]}" </dev/null >"$WORK/qemu.out" 2>&1 &
 QPID=$!
 
+# shellcheck disable=SC2054  # the commas belong to an ssh option
 SSH=(sshpass -p "$PASSWORD" ssh -p "$SSH_PORT" -o StrictHostKeyChecking=no
 	-o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5
 	-o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive
