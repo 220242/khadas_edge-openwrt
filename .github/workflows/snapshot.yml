@@ -2,8 +2,11 @@ name: snapshot
 
 # OpenWrt SNAPSHOT (main branch, downloads.openwrt.org/snapshots) images of
 # the official ImageBuilder variants, next to the stable builds of build.yml.
-# Workflow artifacts only: no release, no tag. edge-v / edge-v-kvm need a
-# kernel built from source (khadas-kernels) and are stable only.
+# Workflow artifacts; the scheduled / manual runs of nokvm also replace the
+# rolling pre-release "snapshot" (never "latest": the firmware update of the
+# stable images, the update workflow and release-notes.sh only look at the
+# stable v* releases). edge-v / edge-v-kvm need a kernel built from source
+# (khadas-kernels) and are stable only.
 
 on:
   schedule:
@@ -90,7 +93,7 @@ jobs:
           d=$(ls -d build/ib/imagebuilder-* | head -n 1)
           ts=${d##*/imagebuilder-}
           rev=$(curl -fsSL --retry 3 "https://downloads.openwrt.org/snapshots/targets/${ts/-//}/version.buildinfo" || echo unknown)
-          echo "$rev" > out/${{ matrix.variant }}/snapshot-revision
+          echo "$rev" > out/${{ matrix.variant }}/snapshot-revision-${{ matrix.variant }}
           {
             echo "### ${{ matrix.variant }}: OpenWrt SNAPSHOT $rev"
             echo '```'
@@ -104,3 +107,54 @@ jobs:
           name: openwrt-SNAPSHOT-${{ matrix.variant }}
           path: out/${{ matrix.variant }}/*
           retention-days: 30
+
+  # rolling pre-release "snapshot": every image of this run, the previous
+  # snapshot release goes; the images know it as snapshot-<run id>
+  publish:
+    needs: ib
+    if: github.ref == 'refs/heads/nokvm' && github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: snapshot-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: openwrt-SNAPSHOT-*
+          path: dl
+
+      - name: collect
+        run: |
+          mkdir -p rel
+          cp dl/*/* rel/
+          n=$(ls rel/*.img.gz 2>/dev/null | wc -l)
+          [ "$n" -gt 0 ] || { echo "::error::no images"; exit 1; }
+          (cd rel && sha256sum -- $(ls | grep -v -e '^sha256sums' -e '^snapshot-revision') > SHA256SUMS)
+          {
+            echo "OpenWrt SNAPSHOT (main branch) images, built $(date -u +%Y-%m-%d) by run"
+            echo "[$GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+            echo "from $GITHUB_SHA. Replaced every week: for testing, not for production."
+            echo "No edge-v / edge-v-kvm (own kernel, stable only); edge-v-official without the HDMI console."
+            echo
+            echo "OpenWrt revisions:"
+            echo
+            for f in rel/snapshot-revision-*; do echo "+ ${f#rel/snapshot-revision-}: $(cat "$f")"; done
+          } > notes.md
+          ls -l rel
+
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete snapshot --cleanup-tag --yes 2>/dev/null || true
+          gh release create snapshot --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "snapshot-$GITHUB_RUN_ID" --notes-file notes.md --draft
+          for i in 1 2 3 4 5; do
+            gh release upload snapshot rel/* --clobber && break
+            [ "$i" -lt 5 ] || exit 1
+            sleep $((i * 15))
+          done
+          gh release edit snapshot --draft=false --prerelease --latest=false

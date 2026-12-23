@@ -1,5 +1,13 @@
 # OpenWrt Khadas Change log
 
+## SNAPSHOT pre-release
+
++ workflow `snapshot`: the Monday (and manual) runs of `nokvm` replace the pre-release `snapshot`
+  with their images, `SHA256SUMS` and the OpenWrt revision of every target; never "latest"
++ snapshot images update to the next snapshot (`System → Firmware Update`, `CHANNEL='snapshot'`
+  in `/etc/khadas-release`), the stable images keep to the stable releases
++ firmware selector: "latest" marks the newest stable release, not the snapshot
+
 ## Fixes from a project review
 
 + release: published only when every job succeeded; before, a failed kernel or feed job only

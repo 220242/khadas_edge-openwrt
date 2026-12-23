@@ -77,6 +77,12 @@ with all images (the firmware selector reads the releases):
 | Raspberry Pi Zero / Zero W | `openwrt-25.12.7-rpi-zero-factory.img.gz`, `-sysupgrade` | ImageBuilder |
 | Raspberry Pi Zero 2 W | `openwrt-25.12.7-rpi-zero2-factory.img.gz`, `-sysupgrade` | ImageBuilder |
 
+**OpenWrt SNAPSHOT** (main branch, for testing): workflow `snapshot` builds the ImageBuilder
+images every Monday and replaces the pre-release
+[`snapshot`](https://github.com/220242/khadas_edge-openwrt/releases/tag/snapshot)
+(`openwrt-SNAPSHOT-<variant>-…`, no `edge-v` / `edge-v-kvm`). A snapshot image updates to the
+next snapshot in `System → Firmware Update`; the stable images only see the stable `v*` releases.
+
 **Edge-V: three variants.** `edge-v-kvm` = the full image + virtual machines on the board
 (KVM kernel, QEMU, `Services → Virtual Machines`: arm64 guests with UEFI, virtio, VNC).
 **Full or official kernel.** The full image (source build) has the HDMI console and the root
@@ -255,7 +261,8 @@ is ignored while the eMMC still has its boot loader.
 
 `System → Firmware Update` (every image; command line: `/usr/libexec/khadas-fwupdate check|download|job|install 1`)
 
-+ reads the latest release of this repository (`api.github.com`) and picks the image of this device:
++ reads the latest release of this repository (`api.github.com`; snapshot images: the `snapshot`
+  pre-release) and picks the image of this device:
   `/etc/khadas-release` says which image it is (`VARIANT`, written by `openwrt/ib/imagebuilder.sh`);
   Edge-V: the squashfs or ext4 image as the running root, x86-64-pc: the UEFI or BIOS image as booted
 + up to date when the release tag is the installed one (tag builds), otherwise an update when the release

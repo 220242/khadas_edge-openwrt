@@ -413,8 +413,10 @@ function renderStatic() {
 function renderReleases() {
 	const sel = document.getElementById('rel');
 	sel.innerHTML = '';
-	state.releases.forEach((r, i) => {
-		const tag = r.prerelease ? ' (' + t('pre') + ')' : (i === 0 ? ' (' + t('latest') + ')' : '');
+	// the newest stable release: the rolling snapshot pre-release is newer
+	const latest = state.releases.find(r => !r.prerelease);
+	state.releases.forEach(r => {
+		const tag = r.prerelease ? ' (' + t('pre') + ')' : (r === latest ? ' (' + t('latest') + ')' : '');
 		sel.append(el('option', { value: String(r.id) }, (r.name || r.tag_name) + tag));
 	});
 	if (state.rel) sel.value = String(state.rel.id);

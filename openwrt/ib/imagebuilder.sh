@@ -281,12 +281,20 @@ EOF
 chmod +x "$FILES/etc/uci-defaults/"*
 # which release images fit this one (luci-app-khadas-fwupdate): a tag build
 # is that release, any other build is newer than releases published before it
+# snapshot images follow the rolling pre-release "snapshot" (snapshot.yml),
+# named snapshot-<run id> after the run that built it
 tag=
+channel=stable
 [ "${GITHUB_REF_TYPE:-}" = tag ] && tag=${GITHUB_REF_NAME:-}
+if [ "$OW_VER" = SNAPSHOT ]; then
+	channel=snapshot
+	tag=${GITHUB_RUN_ID:+snapshot-$GITHUB_RUN_ID}
+fi
 cat > "$FILES/etc/khadas-release" <<EOF
 VARIANT='$VARIANT'
 REPO='${GITHUB_REPOSITORY:-220242/khadas_edge-openwrt}'
 TAG='$tag'
+CHANNEL='$channel'
 BUILD_DATE='$(date -u +%Y-%m-%dT%H:%M:%SZ)'
 COMMIT='${GITHUB_SHA:-}'
 EOF
