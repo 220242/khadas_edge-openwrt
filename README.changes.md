@@ -1,5 +1,12 @@
 # OpenWrt Khadas Change log
 
+## Second review
+
++ workflow `snapshot`: a push that touches it no longer cancels the Monday run, which is the one
+  that publishes the `snapshot` pre-release (the concurrency group was shared)
++ README: the `nokvm` branch does have one VM image (`edge-v-kvm`); the daily build retries of the
+  automatic update
+
 ## SNAPSHOT pre-release
 
 + workflow `snapshot`: the Monday (and manual) runs of `nokvm` replace the pre-release `snapshot`

@@ -4,8 +4,9 @@ OpenWrt 25.12 for **Khadas Edge-V** https://docs.khadas.com/edge/ (RockChip RK33
 **NanoPi R5C / Zero2**, **Orange Pi Zero2**, **Raspberry Pi Zero / Zero 2 W**, **x86_64** PCs,
 **virtual machines** (Proxmox, QEMU, VMware, VirtualBox, Hyper-V) and **32-bit** PCs.
 
-Branch `nokvm`: no KVM / QEMU virtual machine manager on the board (VMs belong to Proxmox),
-all images but the full Edge-V one with the official OpenWrt kernel (official kmods).
+Branch `nokvm`: only `edge-v-kvm` has the KVM / QEMU virtual machine manager on the board (for
+VMs use Proxmox otherwise); all images but the full Edge-V ones use the official OpenWrt kernel
+(official kmods).
 
 **Firmware selector**: [selector/](selector/index.html) - on GitHub Pages
 (`https://<owner>.github.io/<repo>/`, Settings → Pages → Source: GitHub Actions, and
@@ -146,10 +147,11 @@ still override it for a local build.
    until its ImageBuilders / SDKs are on downloads.openwrt.org and checks every own patch against it
 2. `set-version.sh`, commit to `nokvm`, tag `v<release>-1`, build on the tag (kernels, images, boot
    test), release
-3. a failed build: the failed jobs run again, 3 attempts; after a fix pushed to `nokvm` the next run
+3. a failed build: the failed jobs run again, 3 attempts right away, then once a day up to 8
+   attempts (a download mirror that is down for a day is no harm); after a fix pushed to `nokvm` the next run
    tags `v<release>-2` by itself
 
-It needs a human for: a patch that does not apply, 3 failed attempts, `KERNELS_TOKEN` expired or
+It needs a human for: a patch that does not apply, a build that keeps failing (a mail after 3 attempts), `KERNELS_TOKEN` expired or
 about to expire, a new OpenWrt series (never switched automatically). That opens an issue; with
 Issues disabled in the repository settings the `update` run fails instead (GitHub sends a mail).
 
